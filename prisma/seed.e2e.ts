@@ -6,6 +6,8 @@ import {
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
+import { desconectarSeedLojaAvatarE2E, semearLojaAvatarE2E } from "./seed-e2e-loja-avatar";
+
 const prisma = new PrismaClient();
 
 async function main() {
@@ -213,15 +215,20 @@ async function main() {
     skipDuplicates: true,
   });
 
+  // Alunos de teste dos E2E de loja e avatar.
+  await semearLojaAvatarE2E();
+
   console.log("Seed executado com sucesso.");
 }
 
 main()
   .then(async () => {
     await prisma.$disconnect();
+    await desconectarSeedLojaAvatarE2E();
   })
   .catch(async (error) => {
     console.error("Falha ao executar o seed.", error);
     await prisma.$disconnect();
+    await desconectarSeedLojaAvatarE2E();
     process.exit(1);
   });
