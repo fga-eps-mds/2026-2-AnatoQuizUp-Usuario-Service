@@ -6,12 +6,14 @@ import { aplicacao } from "@/config/app";
 import { prisma } from "@/config/db";
 import { env } from "@/config/env";
 
-// PATCH /usuarios/eu e PATCH /usuarios/eu/senha: edicao da propria conta.
+// PATCH /usuarios/eu, /usuarios/eu/senha e /usuarios/eu/dados-academicos: edicao da
+// propria conta.
 describe("Edicao da propria conta", () => {
   const fixture = `conta-${process.pid}-${Date.now()}`;
   const SENHA_ATUAL = "senha-atual-123";
   const ids: string[] = [];
   let tokenAluno = "";
+  let tokenProfessor = "";
   let nicknameOutro = "";
 
   beforeAll(async () => {
@@ -19,8 +21,9 @@ describe("Edicao da propria conta", () => {
     const senha = await bcrypt.hash(SENHA_ATUAL, 4);
     const sufixo = String(Date.now()).slice(-8);
     const contas = [
-      { nome: "Aluno Conta", nickname: `aluno_${sufixo}` },
-      { nome: "Outro Aluno", nickname: `outro_${sufixo}` },
+      { nome: "Aluno Conta", nickname: `aluno_${sufixo}`, perfil: "ALUNO" as const },
+      { nome: "Outro Aluno", nickname: `outro_${sufixo}`, perfil: "ALUNO" as const },
+      { nome: "Professor Conta", nickname: `prof_${sufixo}`, perfil: "PROFESSOR" as const },
     ];
     for (const [index, conta] of contas.entries()) {
       const usuario = await prisma.usuario.create({
@@ -28,7 +31,6 @@ describe("Edicao da propria conta", () => {
           ...conta,
           email: `${fixture}-${index}@integration.example`,
           senha,
-          perfil: "ALUNO",
           status: "ATIVO",
           visivel: false,
         },
@@ -37,6 +39,9 @@ describe("Edicao da propria conta", () => {
     }
     nicknameOutro = contas[1].nickname;
     tokenAluno = jwt.sign({ id: ids[0], perfil: "ALUNO" }, env.JWT_SECRET_KEY, { expiresIn: "5m" });
+    tokenProfessor = jwt.sign({ id: ids[2], perfil: "PROFESSOR" }, env.JWT_SECRET_KEY, {
+      expiresIn: "5m",
+    });
   });
 
   afterAll(async () => {
@@ -99,6 +104,42 @@ describe("Edicao da propria conta", () => {
     await expect(bcrypt.compare("nova-senha-123", senha)).resolves.toBe(true);
     const outra = await prisma.usuario.findUniqueOrThrow({ where: { id: ids[1] } });
     await expect(bcrypt.compare(SENHA_ATUAL, outra.senha)).resolves.toBe(true);
+  });
+
+  it("atualiza os dados academicos so do aluno do token", async () => {
+    const dados = {
+      instituicao: "Universidade de Brasilia",
+      curso: "Enfermagem",
+      periodo: "6o Periodo",
+    };
+
+    const resposta = await patch("/eu/dados-academicos", dados).expect(200);
+
+    expect(resposta.body.dados).toEqual(dados);
+    const conta = await prisma.usuario.findUniqueOrThrow({ where: { id: ids[0] } });
+    expect(conta).toMatchObject({
+      instituicao: dados.instituicao,
+      curso: dados.curso,
+      semestre: dados.periodo,
+    });
+    const outra = await prisma.usuario.findUniqueOrThrow({ where: { id: ids[1] } });
+    expect(outra.curso).toBeNull();
+  });
+
+  it("recusa dados academicos fora das opcoes do cadastro", async () => {
+    await patch("/eu/dados-academicos", {
+      instituicao: "Universidade Inventada",
+      curso: "Medicina",
+      periodo: "5o Periodo",
+    }).expect(400);
+  });
+
+  it("restringe os dados academicos a alunos", async () => {
+    await patch(
+      "/eu/dados-academicos",
+      { instituicao: "Universidade de Brasilia", curso: "Medicina", periodo: "5o Periodo" },
+      tokenProfessor,
+    ).expect(403);
   });
 
   it("exige autenticacao", async () => {

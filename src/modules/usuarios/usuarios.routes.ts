@@ -10,6 +10,7 @@ import { UsuariosRepository } from "./usuarios.repository";
 import {
   schemaAlterarMinhaSenha,
   schemaAtualizarMeusDados,
+  schemaAtualizarMeusDadosAcademicos,
   schemaBuscarAlunos,
   schemaBuscarUsuarioPorId,
   schemaBuscarUsuariosPorIds,
@@ -63,6 +64,13 @@ usuariosRouter.patch(
   "/eu",
   validarRequisicao(schemaAtualizarMeusDados, "body"),
   usuariosController.atualizarMeusDados,
+);
+
+usuariosRouter.patch(
+  "/eu/dados-academicos",
+  apenasAluno,
+  validarRequisicao(schemaAtualizarMeusDadosAcademicos, "body"),
+  usuariosController.atualizarMeusDadosAcademicos,
 );
 
 usuariosRouter.patch(

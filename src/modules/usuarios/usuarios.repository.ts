@@ -43,6 +43,18 @@ export class UsuariosRepository {
     });
   }
 
+  // Atualiza os dados academicos de um aluno; count 0 = conta inexistente, excluida ou
+  // que nao e de aluno. O periodo vai para a coluna semestre, como no cadastro.
+  async atualizarDadosAcademicos(
+    id: string,
+    dados: { instituicao: string; curso: string; periodo: string },
+  ) {
+    return prisma.usuario.updateMany({
+      where: { id, perfil: "ALUNO", excluidoEm: null },
+      data: { instituicao: dados.instituicao, curso: dados.curso, semestre: dados.periodo },
+    });
+  }
+
   // Grava o novo hash de senha da propria conta; count 0 = conta inexistente/excluida.
   async atualizarSenha(id: string, senhaHash: string) {
     return prisma.usuario.updateMany({

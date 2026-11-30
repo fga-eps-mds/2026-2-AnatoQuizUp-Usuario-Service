@@ -9,6 +9,7 @@ import type { RespostaApiSucesso, RespostaPaginada } from "@/shared/types/api.ty
 import type {
   AlterarMinhaSenhaDto,
   AlunoVisivelDto,
+  AtualizarMeusDadosAcademicosDto,
   AtualizarMeusDadosDto,
   BuscarAlunosQueryDto,
   BuscarUsuarioPorIdParamsDto,
@@ -181,6 +182,30 @@ export class UsuariosController {
       }
       const dados = await this.usuariosService.atualizarMeusDados(request.usuario.id, request.body);
       return response.status(200).json({ mensagem: MENSAGENS.dadosPessoaisAtualizados, dados });
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+  /**
+   * PATCH /usuarios/eu/dados-academicos: atualiza instituicao, curso e periodo do aluno
+   * autenticado.
+   *
+   * @param request Requisicao com os dados academicos validados no corpo.
+   * @param response Resposta com os dados gravados.
+   * @param next Encaminha erros ao middleware central.
+   */
+  atualizarMeusDadosAcademicos = async (
+    request: Request<unknown, unknown, AtualizarMeusDadosAcademicosDto>,
+    response: Response<RespostaApiSucesso<AtualizarMeusDadosAcademicosDto>>,
+    next: NextFunction,
+  ) => {
+    try {
+      if (!request.usuario) {
+        throw new ErroAplicacao({ codigoStatus: 401, codigo: CodigoDeErro.TOKEN_INVALIDO, mensagem: MENSAGENS.tokenInvalido });
+      }
+      const dados = await this.usuariosService.atualizarMeusDadosAcademicos(request.usuario.id, request.body);
+      return response.status(200).json({ mensagem: MENSAGENS.dadosAcademicosAtualizados, dados });
     } catch (error) {
       return next(error);
     }

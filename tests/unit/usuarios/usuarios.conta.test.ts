@@ -11,10 +11,12 @@ import type { UsuariosRepository } from "../../../src/modules/usuarios/usuarios.
 import {
   schemaAlterarMinhaSenha,
   schemaAtualizarMeusDados,
+  schemaAtualizarMeusDadosAcademicos,
 } from "../../../src/modules/usuarios/usuarios.schemas";
 import { UsuariosService } from "../../../src/modules/usuarios/usuarios.service";
 
-// Edicao da propria conta: PATCH /usuarios/eu e PATCH /usuarios/eu/senha.
+// Edicao da propria conta: PATCH /usuarios/eu, /usuarios/eu/senha e
+// /usuarios/eu/dados-academicos.
 
 const SENHA_ATUAL = "senha-atual-123";
 
@@ -40,6 +42,34 @@ describe("schemaAtualizarMeusDados", () => {
     ["campo extra", { nome: "Joao", nickname: "joao", email: "outro@x.com" }],
   ])("rejeita %s", (_caso, corpo) => {
     expect(schemaAtualizarMeusDados.safeParse(corpo).success).toBe(false);
+  });
+});
+
+const UNB = "Universidade de Brasilia";
+const NAO_SE_APLICA = "Não se aplica";
+
+describe("schemaAtualizarMeusDadosAcademicos", () => {
+  test.each([
+    ["opcoes do cadastro", { instituicao: UNB, curso: "Medicina", periodo: "5o Periodo" }],
+    [
+      "nao se aplica nos tres",
+      { instituicao: NAO_SE_APLICA, curso: NAO_SE_APLICA, periodo: NAO_SE_APLICA },
+    ],
+  ])("aceita %s", (_caso, corpo) => {
+    expect(schemaAtualizarMeusDadosAcademicos.parse(corpo)).toEqual(corpo);
+  });
+
+  test.each([
+    ["instituicao fora das opcoes", { instituicao: "Outra", curso: "Medicina", periodo: "5o Periodo" }],
+    ["periodo fora das opcoes", { instituicao: UNB, curso: "Medicina", periodo: "5" }],
+    [
+      "nao se aplica so em um campo",
+      { instituicao: NAO_SE_APLICA, curso: "Medicina", periodo: "5o Periodo" },
+    ],
+    ["campo faltando", { instituicao: UNB, curso: "Medicina" }],
+    ["campo extra", { instituicao: UNB, curso: "Medicina", periodo: "5o Periodo", nome: "x" }],
+  ])("rejeita %s", (_caso, corpo) => {
+    expect(schemaAtualizarMeusDadosAcademicos.safeParse(corpo).success).toBe(false);
   });
 });
 
@@ -80,6 +110,7 @@ describe("UsuariosService: edicao da propria conta", () => {
       atualizarDadosPessoais: jest.fn(),
       buscarSenha: jest.fn(),
       atualizarSenha: jest.fn(),
+      atualizarDadosAcademicos: jest.fn(),
     } as unknown as jest.Mocked<UsuariosRepository>;
     service = new UsuariosService(repository);
   });
@@ -135,6 +166,25 @@ describe("UsuariosService: edicao da propria conta", () => {
       repository.atualizarDadosPessoais.mockResolvedValue({ count: 0 });
 
       await expect(service.atualizarMeusDados("u1", dados)).rejects.toMatchObject({
+        codigoStatus: 404,
+      });
+    });
+  });
+
+  describe("atualizarMeusDadosAcademicos", () => {
+    const dados = { instituicao: UNB, curso: "Medicina", periodo: "6o Periodo" };
+
+    test("grava os dados academicos do proprio aluno", async () => {
+      repository.atualizarDadosAcademicos.mockResolvedValue({ count: 1 });
+
+      await expect(service.atualizarMeusDadosAcademicos("u1", dados)).resolves.toEqual(dados);
+      expect(repository.atualizarDadosAcademicos).toHaveBeenCalledWith("u1", dados);
+    });
+
+    test("responde 404 quando a conta nao existe ou nao e de aluno", async () => {
+      repository.atualizarDadosAcademicos.mockResolvedValue({ count: 0 });
+
+      await expect(service.atualizarMeusDadosAcademicos("u1", dados)).rejects.toMatchObject({
         codigoStatus: 404,
       });
     });
@@ -210,6 +260,7 @@ describe("UsuariosController: edicao da propria conta", () => {
   beforeEach(() => {
     service = {
       atualizarMeusDados: jest.fn(),
+      atualizarMeusDadosAcademicos: jest.fn(),
       alterarMinhaSenha: jest.fn(),
     } as unknown as jest.Mocked<UsuariosService>;
     controller = new UsuariosController(service);
@@ -240,7 +291,19 @@ describe("UsuariosController: edicao da propria conta", () => {
     expect(json).toHaveBeenCalledWith({ mensagem: MENSAGENS.senhaAlterada, dados: null });
   });
 
-  test.each(["atualizarMeusDados", "alterarMinhaSenha"] as const)(
+  test("atualizarMeusDadosAcademicos usa o id do token e responde 200", async () => {
+    const dados = { instituicao: UNB, curso: "Medicina", periodo: "6o Periodo" };
+    service.atualizarMeusDadosAcademicos.mockResolvedValue(dados);
+    const { response, status, json } = criarResponseMock();
+
+    await controller.atualizarMeusDadosAcademicos(criarRequest(dados, { id: "u1" }), response, next);
+
+    expect(service.atualizarMeusDadosAcademicos).toHaveBeenCalledWith("u1", dados);
+    expect(status).toHaveBeenCalledWith(200);
+    expect(json).toHaveBeenCalledWith({ mensagem: MENSAGENS.dadosAcademicosAtualizados, dados });
+  });
+
+  test.each(["atualizarMeusDados", "atualizarMeusDadosAcademicos", "alterarMinhaSenha"] as const)(
     "%s sem usuario autenticado encaminha 401",
     async (metodo) => {
       const { response } = criarResponseMock();

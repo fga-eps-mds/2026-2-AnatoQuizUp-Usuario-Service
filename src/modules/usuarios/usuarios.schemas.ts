@@ -1,6 +1,12 @@
 import { z } from "zod";
 
 import { schemaNicknameAluno, schemaNomeCompleto } from "@/modules/auth/aluno/aluno.schemas";
+import {
+  CURSOS_ALUNO_OPCOES,
+  INSTITUICOES_ALUNO_OPCOES,
+  PERIODOS_ALUNO_OPCOES,
+  VALOR_NAO_SE_APLICA,
+} from "@/shared/constants/opcoes-academicas";
 
 // Schemas Zod das rotas de usuarios (buscas paginadas e por ids).
 
@@ -36,6 +42,22 @@ export const schemaAtualizarMeusDados = z.strictObject({
   nome: schemaNomeCompleto,
   nickname: schemaNicknameAluno,
 });
+
+// Edicao dos proprios dados academicos: so as opcoes oferecidas no cadastro. Como no
+// cadastro, "Nao se aplica" vale para os tres campos juntos ou para nenhum.
+export const schemaAtualizarMeusDadosAcademicos = z
+  .strictObject({
+    instituicao: z.enum(INSTITUICOES_ALUNO_OPCOES),
+    curso: z.enum(CURSOS_ALUNO_OPCOES),
+    periodo: z.enum(PERIODOS_ALUNO_OPCOES),
+  })
+  .refine(
+    ({ instituicao, curso, periodo }) => {
+      const naoSeAplica = [instituicao, curso, periodo].filter((valor) => valor === VALOR_NAO_SE_APLICA);
+      return naoSeAplica.length === 0 || naoSeAplica.length === 3;
+    },
+    { message: "Nao se aplica deve ser escolhido para instituicao, curso e periodo juntos." },
+  );
 
 // Troca da propria senha: nova senha com o minimo do cadastro, confirmada e
 // diferente da atual. A senha atual e conferida no service.

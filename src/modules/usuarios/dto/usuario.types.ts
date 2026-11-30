@@ -53,6 +53,14 @@ export type AtualizarMeusDadosDto = {
   nickname: string;
 };
 
+// Dados academicos editaveis pelo proprio aluno (PATCH /usuarios/eu/dados-academicos).
+// O periodo e gravado na coluna semestre, como no cadastro.
+export type AtualizarMeusDadosAcademicosDto = {
+  instituicao: string;
+  curso: string;
+  periodo: string;
+};
+
 // Troca da propria senha (PATCH /usuarios/eu/senha).
 export type AlterarMinhaSenhaDto = {
   senhaAtual: string;

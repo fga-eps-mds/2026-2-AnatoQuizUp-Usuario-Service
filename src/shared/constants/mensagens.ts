@@ -26,6 +26,7 @@ export const MENSAGENS = {
   dadosPessoaisAtualizados: "Dados pessoais atualizados com sucesso.",
   senhaAlterada: "Senha alterada com sucesso.",
   senhaAtualIncorreta: "Senha atual incorreta.",
+  dadosAcademicosAtualizados: "Dados academicos atualizados com sucesso.",
   usuarioStatusAlterado: "Status do usuario alterado com sucesso.",
   usuarioStatusInvalido: "A transicao de status solicitada nao e permitida.",
   usuarioAutoDesativacaoNaoPermitida: "Nao e permitido desativar o proprio usuario.",

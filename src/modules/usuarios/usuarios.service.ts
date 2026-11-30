@@ -13,6 +13,7 @@ import {
 import type {
   AlterarMinhaSenhaDto,
   AlunoVisivelDto,
+  AtualizarMeusDadosAcademicosDto,
   AtualizarMeusDadosDto,
   BuscarAlunosQueryDto,
   ResumoUsuarioDto,
@@ -146,6 +147,24 @@ export class UsuariosService {
     if (resultado.count === 0) throw erroUsuarioNaoEncontrado();
 
     return { nome: dados.nome, nickname: dados.nickname };
+  }
+
+  /**
+   * Atualiza instituicao, curso e periodo do proprio aluno.
+   *
+   * @param usuarioId Aluno autenticado (vem do token, nunca do corpo).
+   * @param dados Dados academicos ja validados contra as opcoes do cadastro.
+   * @returns Os dados gravados.
+   * @throws ErroAplicacao 404 quando a conta nao existe, foi excluida ou nao e de aluno.
+   */
+  async atualizarMeusDadosAcademicos(
+    usuarioId: string,
+    dados: AtualizarMeusDadosAcademicosDto,
+  ): Promise<AtualizarMeusDadosAcademicosDto> {
+    const resultado = await this.usuariosRepository.atualizarDadosAcademicos(usuarioId, dados);
+    if (resultado.count === 0) throw erroUsuarioNaoEncontrado();
+
+    return { instituicao: dados.instituicao, curso: dados.curso, periodo: dados.periodo };
   }
 
   /**

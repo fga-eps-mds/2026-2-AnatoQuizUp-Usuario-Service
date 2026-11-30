@@ -51,6 +51,21 @@ describe("UsuariosRepository: edicao da propria conta", () => {
     });
   });
 
+  test("atualizarDadosAcademicos grava so os dados academicos de um aluno", async () => {
+    updateManyMock.mockResolvedValue({ count: 1 });
+
+    await repository.atualizarDadosAcademicos("u1", {
+      instituicao: "Universidade de Brasilia",
+      curso: "Medicina",
+      periodo: "6o Periodo",
+    });
+
+    expect(updateManyMock).toHaveBeenCalledWith({
+      where: { id: "u1", perfil: "ALUNO", excluidoEm: null },
+      data: { instituicao: "Universidade de Brasilia", curso: "Medicina", semestre: "6o Periodo" },
+    });
+  });
+
   test("atualizarSenha grava so o hash da senha da conta", async () => {
     updateManyMock.mockResolvedValue({ count: 1 });
 
