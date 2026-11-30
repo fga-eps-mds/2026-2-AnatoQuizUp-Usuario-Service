@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { schemaNicknameAluno, schemaNomeCompleto } from "@/modules/auth/aluno/aluno.schemas";
+
 // Schemas Zod das rotas de usuarios (buscas paginadas e por ids).
 
 // Busca paginada de alunos com termo opcional.
@@ -28,6 +30,29 @@ export const schemaBuscarUsuariosPorIds = z.object({
 export const schemaBuscarUsuarioPorId = z.object({
   id: z.string().trim().min(1, "Id do usuario e obrigatorio"),
 });
+
+// Edicao dos proprios dados pessoais: mesmas regras de nome e nickname do cadastro.
+export const schemaAtualizarMeusDados = z.strictObject({
+  nome: schemaNomeCompleto,
+  nickname: schemaNicknameAluno,
+});
+
+// Troca da propria senha: nova senha com o minimo do cadastro, confirmada e
+// diferente da atual. A senha atual e conferida no service.
+export const schemaAlterarMinhaSenha = z
+  .strictObject({
+    senhaAtual: z.string().min(1, "Informe a senha atual."),
+    novaSenha: z.string().min(8, "A nova senha deve ter no minimo 8 caracteres."),
+    confirmacaoNovaSenha: z.string(),
+  })
+  .refine((dados) => dados.novaSenha === dados.confirmacaoNovaSenha, {
+    message: "Confirmacao de senha deve ser igual a nova senha.",
+    path: ["confirmacaoNovaSenha"],
+  })
+  .refine((dados) => dados.novaSenha !== dados.senhaAtual, {
+    message: "A nova senha deve ser diferente da senha atual.",
+    path: ["novaSenha"],
+  });
 
 export const schemaSalvarAvatar = z.strictObject({
   corCerebro: z.enum(["rosa", "roxo", "azul", "verde", "laranja", "amarelo"]),

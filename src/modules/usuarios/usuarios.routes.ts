@@ -8,6 +8,8 @@ import { validarRequisicao } from "@/shared/middlewares/validacao.middleware";
 import { UsuariosController } from "./usuarios.controller";
 import { UsuariosRepository } from "./usuarios.repository";
 import {
+  schemaAlterarMinhaSenha,
+  schemaAtualizarMeusDados,
   schemaBuscarAlunos,
   schemaBuscarUsuarioPorId,
   schemaBuscarUsuariosPorIds,
@@ -54,6 +56,20 @@ usuariosRouter.get(
 // Lista de alunos com perfil visivel — base do ranking geral.
 // Acessivel a qualquer usuario autenticado (inclusive alunos).
 usuariosRouter.get("/visiveis", usuariosController.buscarVisiveis);
+
+// Edicao da propria conta: o usuario vem do token, entao ninguem altera outra conta.
+// Ficam antes do `/:id` pelo mesmo motivo das rotas de avatar abaixo.
+usuariosRouter.patch(
+  "/eu",
+  validarRequisicao(schemaAtualizarMeusDados, "body"),
+  usuariosController.atualizarMeusDados,
+);
+
+usuariosRouter.patch(
+  "/eu/senha",
+  validarRequisicao(schemaAlterarMinhaSenha, "body"),
+  usuariosController.alterarMinhaSenha,
+);
 
 // Rota do Avatar
 // IMPORTANTE: Fica antes do `/:id` para que "meu-avatar" não seja confundido com um ID de usuário.

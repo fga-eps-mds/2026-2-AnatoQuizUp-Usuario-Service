@@ -22,6 +22,10 @@ export const MENSAGENS = {
   usuarioEncontrado: "Usuario encontrado com sucesso.",
   usuariosEncontrados: "Usuarios encontrados com sucesso.",
   avatarRecuperado: "Avatar recuperado com sucesso",
+  // Edicao da propria conta (dados pessoais e senha).
+  dadosPessoaisAtualizados: "Dados pessoais atualizados com sucesso.",
+  senhaAlterada: "Senha alterada com sucesso.",
+  senhaAtualIncorreta: "Senha atual incorreta.",
   usuarioStatusAlterado: "Status do usuario alterado com sucesso.",
   usuarioStatusInvalido: "A transicao de status solicitada nao e permitida.",
   usuarioAutoDesativacaoNaoPermitida: "Nao e permitido desativar o proprio usuario.",

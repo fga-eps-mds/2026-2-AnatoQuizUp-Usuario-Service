@@ -1,3 +1,6 @@
+import { Prisma } from "@prisma/client";
+import bcrypt from "bcryptjs";
+
 import { MENSAGENS } from "@/shared/constants/mensagens";
 import { CodigoDeErro } from "@/shared/errors/codigos-de-erro";
 import { ErroAplicacao } from "@/shared/errors/erro-aplicacao";
@@ -8,7 +11,9 @@ import {
 } from "@/shared/utils/paginacao.util";
 
 import type {
+  AlterarMinhaSenhaDto,
   AlunoVisivelDto,
+  AtualizarMeusDadosDto,
   BuscarAlunosQueryDto,
   ResumoUsuarioDto,
   UsuarioPublicoDto,
@@ -19,6 +24,35 @@ import {
   converterParaUsuarioPublico,
 } from "./dto/usuario.types";
 import type { UsuariosRepository } from "./usuarios.repository";
+
+const BCRYPT_SALT_ROUNDS = 10;
+
+// Violacao da unicidade do nickname (corrida entre a checagem e a gravacao).
+function ehNicknameDuplicado(error: unknown) {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
+    return false;
+  }
+
+  return String(error.meta?.target ?? "").includes("nickname");
+}
+
+// Erro 409 de nickname em uso, com o campo para a tela destacar o apelido.
+function erroNicknameEmUso() {
+  return new ErroAplicacao({
+    codigoStatus: 409,
+    codigo: CodigoDeErro.CONFLITO,
+    mensagem: MENSAGENS.nicknameJaCadastrado,
+    detalhes: [{ campo: "nickname", mensagem: MENSAGENS.nicknameJaCadastrado }],
+  });
+}
+
+function erroUsuarioNaoEncontrado() {
+  return new ErroAplicacao({
+    codigoStatus: 404,
+    codigo: CodigoDeErro.NAO_ENCONTRADO,
+    mensagem: MENSAGENS.usuarioNaoEncontrado,
+  });
+}
 
 // Service de consultas de usuarios: orquestra paginacao e conversao para DTO,
 // delegando o acesso a dados ao UsuariosRepository.
@@ -81,6 +115,64 @@ export class UsuariosService {
       throw new ErroAplicacao({ codigoStatus: 404, codigo: CodigoDeErro.NAO_ENCONTRADO, mensagem: MENSAGENS.usuarioNaoEncontrado });
     }
     return { corCerebro: avatar.corCerebro, cabelo: avatar.cabeloAvatar, acessorio: avatar.acessorioAvatar, luva: avatar.luvaAvatar, calcado: avatar.calcadoAvatar };
+  }
+
+  /**
+   * Atualiza nome e nickname do proprio usuario.
+   *
+   * @param usuarioId Usuario autenticado (vem do token, nunca do corpo).
+   * @param dados Nome e nickname ja validados e normalizados.
+   * @returns Os dados gravados.
+   * @throws ErroAplicacao 409 quando o nickname pertence a outra conta.
+   * @throws ErroAplicacao 404 quando a conta nao existe ou foi excluida.
+   */
+  async atualizarMeusDados(
+    usuarioId: string,
+    dados: AtualizarMeusDadosDto,
+  ): Promise<AtualizarMeusDadosDto> {
+    const donoDoNickname = await this.usuariosRepository.buscarIdPorNickname(dados.nickname);
+    if (donoDoNickname && donoDoNickname.id !== usuarioId) {
+      throw erroNicknameEmUso();
+    }
+
+    let resultado: { count: number };
+    try {
+      resultado = await this.usuariosRepository.atualizarDadosPessoais(usuarioId, dados);
+    } catch (error) {
+      if (ehNicknameDuplicado(error)) throw erroNicknameEmUso();
+      throw error;
+    }
+
+    if (resultado.count === 0) throw erroUsuarioNaoEncontrado();
+
+    return { nome: dados.nome, nickname: dados.nickname };
+  }
+
+  /**
+   * Troca a senha do proprio usuario depois de conferir a senha atual.
+   *
+   * @param usuarioId Usuario autenticado (vem do token, nunca do corpo).
+   * @param dados Senha atual e nova senha ja validadas.
+   * @throws ErroAplicacao 400 (REQUISICAO_INVALIDA) quando a senha atual nao confere.
+   * @throws ErroAplicacao 404 quando a conta nao existe ou foi excluida.
+   */
+  async alterarMinhaSenha(usuarioId: string, dados: AlterarMinhaSenhaDto): Promise<void> {
+    const usuario = await this.usuariosRepository.buscarSenha(usuarioId);
+    if (!usuario) throw erroUsuarioNaoEncontrado();
+
+    const senhaConfere = await bcrypt.compare(dados.senhaAtual, usuario.senha);
+    if (!senhaConfere) {
+      throw new ErroAplicacao({
+        codigoStatus: 400,
+        codigo: CodigoDeErro.REQUISICAO_INVALIDA,
+        mensagem: MENSAGENS.senhaAtualIncorreta,
+        detalhes: [{ campo: "senhaAtual", mensagem: MENSAGENS.senhaAtualIncorreta }],
+      });
+    }
+
+    const senhaHash = await bcrypt.hash(dados.novaSenha, BCRYPT_SALT_ROUNDS);
+    const resultado = await this.usuariosRepository.atualizarSenha(usuarioId, senhaHash);
+    if (resultado.count === 0) throw erroUsuarioNaoEncontrado();
   }
 
   async salvarMeuAvatar(usuarioId: string, avatar: AvatarUsuarioDto): Promise<AvatarUsuarioDto> {

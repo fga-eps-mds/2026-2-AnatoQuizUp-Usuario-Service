@@ -47,6 +47,19 @@ export type BuscarUsuarioPorIdParamsDto = {
   id: string;
 };
 
+// Dados pessoais editaveis pelo proprio usuario (PATCH /usuarios/eu).
+export type AtualizarMeusDadosDto = {
+  nome: string;
+  nickname: string;
+};
+
+// Troca da propria senha (PATCH /usuarios/eu/senha).
+export type AlterarMinhaSenhaDto = {
+  senhaAtual: string;
+  novaSenha: string;
+  confirmacaoNovaSenha: string;
+};
+
 // Identidade de resumo (no-op tipado para padronizar o ponto de conversao).
 export function converterParaResumoUsuario(usuario: ResumoUsuarioDto): ResumoUsuarioDto {
   return usuario;
