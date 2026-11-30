@@ -215,6 +215,24 @@ async function main() {
     skipDuplicates: true,
   });
 
+  // Aluno de teste do E2E de integracao das missoes. So esse teste usa este aluno, e o
+  // Quiz-Service o restaura antes de cada execucao (prisma/seed-e2e-missoes.ts, mesmo id).
+  await prisma.usuario.upsert({
+    where: { email: "missoes@seed.com" },
+    update: {},
+    create: {
+      id: "aluno-missoes",
+      nome: "Rui Missões",
+      nickname: "rui-missoes",
+      email: "missoes@seed.com",
+      senha: senhaAlunoHash,
+      perfil: PerfilUsuario.ALUNO,
+      status: StatusUsuario.ATIVO,
+      curso: "Medicina",
+      semestre: "2",
+    },
+  });
+
   // Alunos de teste dos E2E de loja e avatar.
   await semearLojaAvatarE2E();
 
