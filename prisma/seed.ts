@@ -9,6 +9,13 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
+  // Seed demonstrativo nunca roda em produção: dados fixos (senhas fracas, e-mails
+  // previsíveis) não podem ir para o banco real.
+  if (process.env.ANATOQUIZUP_PRODUCTION === "true") {
+    console.warn("Seed demonstrativo bloqueado: ANATOQUIZUP_PRODUCTION=true.");
+    return;
+  }
+
   await prisma.amizade.deleteMany();
   await prisma.exemplo.deleteMany();
 
@@ -223,3 +230,5 @@ main()
     await prisma.$disconnect();
     process.exit(1);
   });
+
+export { main };

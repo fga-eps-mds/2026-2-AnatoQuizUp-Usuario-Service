@@ -71,6 +71,27 @@ aplicacao.get("/health", (_request, response) => {
 
 });
 
+// Readiness publica (nao passa pelo token interno), usada pelo healthcheck do compose.
+// Chega a existir porque o server so comeca a escutar depois de conectar no banco
+// (ver src/server.ts), entao responder aqui ja implica banco acessivel.
+aplicacao.get("/ready", (_request, response) => {
+
+  return response.status(200).json({
+
+    mensagem: MENSAGENS.apiEmExecucao,
+
+    dados: {
+
+      status: "ready",
+
+      timestamp: new Date().toISOString(),
+
+    },
+
+  });
+
+});
+
 
 
 // Toda chamada para /api/* precisa vir do BFF (X-Internal-Token).
