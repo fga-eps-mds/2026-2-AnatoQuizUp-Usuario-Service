@@ -19,6 +19,50 @@ const selecionarResumoUsuario = {
 } satisfies Prisma.UsuarioSelect;
 
 export class UsuariosRepository {
+  // Hash da senha de uma conta nao excluida, para conferir a senha atual na troca.
+  async buscarSenha(id: string) {
+    return prisma.usuario.findFirst({
+      where: { id, excluidoEm: null },
+      select: { senha: true },
+    });
+  }
+
+  // Dono de um nickname (qualquer conta), para recusar apelido ja usado por outra.
+  async buscarIdPorNickname(nickname: string) {
+    return prisma.usuario.findFirst({
+      where: { nickname },
+      select: { id: true },
+    });
+  }
+
+  // Atualiza nome e nickname da propria conta; count 0 = conta inexistente/excluida.
+  async atualizarDadosPessoais(id: string, dados: { nome: string; nickname: string }) {
+    return prisma.usuario.updateMany({
+      where: { id, excluidoEm: null },
+      data: { nome: dados.nome, nickname: dados.nickname },
+    });
+  }
+
+  // Atualiza os dados academicos de um aluno; count 0 = conta inexistente, excluida ou
+  // que nao e de aluno. O periodo vai para a coluna semestre, como no cadastro.
+  async atualizarDadosAcademicos(
+    id: string,
+    dados: { instituicao: string; curso: string; periodo: string },
+  ) {
+    return prisma.usuario.updateMany({
+      where: { id, perfil: "ALUNO", excluidoEm: null },
+      data: { instituicao: dados.instituicao, curso: dados.curso, semestre: dados.periodo },
+    });
+  }
+
+  // Grava o novo hash de senha da propria conta; count 0 = conta inexistente/excluida.
+  async atualizarSenha(id: string, senhaHash: string) {
+    return prisma.usuario.updateMany({
+      where: { id, excluidoEm: null },
+      data: { senha: senhaHash },
+    });
+  }
+
   async buscarAvatar(id: string) {
     return prisma.usuario.findFirst({
       where: { id, perfil: "ALUNO", status: "ATIVO", excluidoEm: null },

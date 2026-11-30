@@ -20,7 +20,7 @@ function textoObrigatorio(max: number) {
 }
 
 // Nome completo: apenas letras (com acentos) e espacos.
-const schemaNomeCompleto = textoObrigatorio(120).regex(FORMATO_NOME_COMPLETO, {
+export const schemaNomeCompleto = textoObrigatorio(120).regex(FORMATO_NOME_COMPLETO, {
   message: "Nome completo deve conter apenas letras e espacos.",
 });
 

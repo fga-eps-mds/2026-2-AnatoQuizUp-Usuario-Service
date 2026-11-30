@@ -7,7 +7,10 @@ import { ErroAplicacao } from "@/shared/errors/erro-aplicacao";
 import type { RespostaApiSucesso, RespostaPaginada } from "@/shared/types/api.types";
 
 import type {
+  AlterarMinhaSenhaDto,
   AlunoVisivelDto,
+  AtualizarMeusDadosAcademicosDto,
+  AtualizarMeusDadosDto,
   BuscarAlunosQueryDto,
   BuscarUsuarioPorIdParamsDto,
   BuscarUsuariosPorIdsQueryDto,
@@ -156,6 +159,76 @@ export class UsuariosController {
     try {
       const avatar = await this.usuariosService.obterMeuAvatar(request.params.id);
       return response.status(200).json({ mensagem: MENSAGENS.avatarRecuperado, dados: avatar });
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+  /**
+   * PATCH /usuarios/eu: atualiza nome e nickname do usuario autenticado.
+   *
+   * @param request Requisicao com nome e nickname validados no corpo.
+   * @param response Resposta com os dados gravados.
+   * @param next Encaminha erros ao middleware central.
+   */
+  atualizarMeusDados = async (
+    request: Request<unknown, unknown, AtualizarMeusDadosDto>,
+    response: Response<RespostaApiSucesso<AtualizarMeusDadosDto>>,
+    next: NextFunction,
+  ) => {
+    try {
+      if (!request.usuario) {
+        throw new ErroAplicacao({ codigoStatus: 401, codigo: CodigoDeErro.TOKEN_INVALIDO, mensagem: MENSAGENS.tokenInvalido });
+      }
+      const dados = await this.usuariosService.atualizarMeusDados(request.usuario.id, request.body);
+      return response.status(200).json({ mensagem: MENSAGENS.dadosPessoaisAtualizados, dados });
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+  /**
+   * PATCH /usuarios/eu/dados-academicos: atualiza instituicao, curso e periodo do aluno
+   * autenticado.
+   *
+   * @param request Requisicao com os dados academicos validados no corpo.
+   * @param response Resposta com os dados gravados.
+   * @param next Encaminha erros ao middleware central.
+   */
+  atualizarMeusDadosAcademicos = async (
+    request: Request<unknown, unknown, AtualizarMeusDadosAcademicosDto>,
+    response: Response<RespostaApiSucesso<AtualizarMeusDadosAcademicosDto>>,
+    next: NextFunction,
+  ) => {
+    try {
+      if (!request.usuario) {
+        throw new ErroAplicacao({ codigoStatus: 401, codigo: CodigoDeErro.TOKEN_INVALIDO, mensagem: MENSAGENS.tokenInvalido });
+      }
+      const dados = await this.usuariosService.atualizarMeusDadosAcademicos(request.usuario.id, request.body);
+      return response.status(200).json({ mensagem: MENSAGENS.dadosAcademicosAtualizados, dados });
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+  /**
+   * PATCH /usuarios/eu/senha: troca a senha do usuario autenticado.
+   *
+   * @param request Requisicao com senha atual, nova senha e confirmacao no corpo.
+   * @param response Resposta de sucesso sem dados.
+   * @param next Encaminha erros ao middleware central.
+   */
+  alterarMinhaSenha = async (
+    request: Request<unknown, unknown, AlterarMinhaSenhaDto>,
+    response: Response<RespostaApiSucesso<null>>,
+    next: NextFunction,
+  ) => {
+    try {
+      if (!request.usuario) {
+        throw new ErroAplicacao({ codigoStatus: 401, codigo: CodigoDeErro.TOKEN_INVALIDO, mensagem: MENSAGENS.tokenInvalido });
+      }
+      await this.usuariosService.alterarMinhaSenha(request.usuario.id, request.body);
+      return response.status(200).json({ mensagem: MENSAGENS.senhaAlterada, dados: null });
     } catch (error) {
       return next(error);
     }
